@@ -8,6 +8,7 @@ import {
     SettingsSection,
 } from '/@/renderer/features/settings/components/settings-section';
 import { useLyricsSettings, useSettingsStoreActions } from '/@/renderer/store';
+import { isCapacitorNative } from '/@/renderer/utils/is-capacitor';
 import { MultiSelect } from '/@/shared/components/multi-select/multi-select';
 import { NumberInput } from '/@/shared/components/number-input/number-input';
 import { Select } from '/@/shared/components/select/select';
@@ -21,6 +22,15 @@ export const LyricSettings = memo(() => {
     const { t } = useTranslation();
     const settings = useLyricsSettings();
     const { setSettings } = useSettingsStoreActions();
+    const isElectronApp = isElectron();
+    // NetEase/Genius/SimpMusic block browser requests; the Android build can
+    // reach them through the native HTTP bridge, a plain browser only LRCLIB.
+    const providerValues = isElectronApp
+        ? Object.values(LyricSource)
+        : isCapacitorNative()
+          ? [LyricSource.LRCLIB, LyricSource.NETEASE, LyricSource.GENIUS]
+          : [LyricSource.LRCLIB];
+    const providerSelection = settings.sources.filter((source) => providerValues.includes(source));
 
     const updateSetting = (updates: Partial<typeof settings>) => {
         setSettings({
@@ -56,7 +66,6 @@ export const LyricSettings = memo(() => {
             description: t('setting.preferLocalLyrics', {
                 context: 'description',
             }),
-            isHidden: !isElectron(),
             title: t('setting.preferLocalLyrics'),
         },
         {
@@ -70,7 +79,6 @@ export const LyricSettings = memo(() => {
             description: t('setting.lyricFetch', {
                 context: 'description',
             }),
-            isHidden: !isElectron(),
             title: t('setting.lyricFetch'),
         },
         {
@@ -78,8 +86,8 @@ export const LyricSettings = memo(() => {
                 <MultiSelect
                     aria-label="Lyric providers"
                     clearable
-                    data={Object.values(LyricSource)}
-                    defaultValue={settings.sources}
+                    data={providerValues}
+                    defaultValue={providerSelection}
                     onChange={(e: string[]) => {
                         localSettings?.set('lyrics', e);
                         updateSetting({ sources: e.map((source) => source as LyricSource) });
@@ -90,7 +98,6 @@ export const LyricSettings = memo(() => {
             description: t('setting.lyricFetchProvider', {
                 context: 'description',
             }),
-            isHidden: !isElectron(),
             title: t('setting.lyricFetchProvider'),
         },
         {
@@ -118,6 +125,32 @@ export const LyricSettings = memo(() => {
                 context: 'description',
             }),
             title: t('setting.enableRomaji'),
+        },
+        {
+            control: (
+                <Switch
+                    aria-label="Enable pinyin generation"
+                    defaultChecked={settings.enablePinyin}
+                    onChange={(e) => updateSetting({ enablePinyin: e.currentTarget.checked })}
+                />
+            ),
+            description: t('setting.enablePinyin', {
+                context: 'description',
+            }),
+            title: t('setting.enablePinyin'),
+        },
+        {
+            control: (
+                <Switch
+                    aria-label="Enable Korean romanization"
+                    defaultChecked={settings.enableKorean}
+                    onChange={(e) => updateSetting({ enableKorean: e.currentTarget.checked })}
+                />
+            ),
+            description: t('setting.enableKorean', {
+                context: 'description',
+            }),
+            title: t('setting.enableKorean'),
         },
         {
             control: (
@@ -152,7 +185,6 @@ export const LyricSettings = memo(() => {
             description: t('setting.lyricOffset', {
                 context: 'description',
             }),
-            isHidden: !isElectron(),
             title: t('setting.lyricOffset'),
         },
         {

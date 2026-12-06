@@ -39,3 +39,8 @@
 .accordion-content:last-child {
     padding-bottom: var(--theme-spacing-md);
 }
+
+/* Comfortable touch targets for the drawer nav items */
+.nav-item {
+    min-height: 48px;
+}

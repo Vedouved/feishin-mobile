@@ -19,7 +19,9 @@ import {
     LONG_PRESS_PLAY_BEHAVIOR,
     PlayTooltip,
 } from '/@/renderer/features/shared/components/play-button-group';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import { usePlayButtonBehavior } from '/@/renderer/store';
+import { isCapacitorNative } from '/@/renderer/utils/is-capacitor';
 import { ExplicitIndicator } from '/@/shared/components/explicit-indicator/explicit-indicator';
 import { Icon } from '/@/shared/components/icon/icon';
 import { Text } from '/@/shared/components/text/text';
@@ -33,6 +35,7 @@ export const DefaultTitleCombinedColumn = (props: ItemTableListInnerColumn) => {
     const internalState = (props as any).internalState;
     const playButtonBehavior = usePlayButtonBehavior();
     const [isHovered, setIsHovered] = useState(false);
+    const isMobileView = useIsMobile() || isCapacitorNative();
 
     const handlePlay = (playType: Play, event: React.MouseEvent<HTMLButtonElement>) => {
         if (!item) {
@@ -119,7 +122,7 @@ export const DefaultTitleCombinedColumn = (props: ItemTableListInnerColumn) => {
                             thumbHash={item?.thumbHash}
                             type="table"
                         />
-                        {isHovered && (
+                        {isHovered && !isMobileView && (
                             <div
                                 className={clsx(styles.playButtonOverlay, {
                                     [styles.compactPlayButtonOverlay]: props.size === 'compact',
@@ -201,6 +204,7 @@ export const QueueSongTitleCombinedColumn = (props: ItemTableListInnerColumn) =>
     const internalState = (props as any).internalState;
     const playButtonBehavior = usePlayButtonBehavior();
     const [isHovered, setIsHovered] = useState(false);
+    const isMobileView = useIsMobile() || isCapacitorNative();
     const isActive = useIsActiveRow(song?.id, song?._uniqueId);
 
     const handlePlay = (playType: Play, event: React.MouseEvent<HTMLButtonElement>) => {
@@ -288,7 +292,7 @@ export const QueueSongTitleCombinedColumn = (props: ItemTableListInnerColumn) =>
                             thumbHash={item?.thumbHash}
                             type="table"
                         />
-                        {isHovered && (
+                        {isHovered && !isMobileView && (
                             <div
                                 className={clsx(styles.playButtonOverlay, {
                                     [styles.compactPlayButtonOverlay]: props.size === 'compact',

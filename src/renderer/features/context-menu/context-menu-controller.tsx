@@ -12,6 +12,8 @@ import { PlaylistContextMenu } from '/@/renderer/features/context-menu/menus/pla
 import { PlaylistSongContextMenu } from '/@/renderer/features/context-menu/menus/playlist-song-context-menu';
 import { QueueContextMenu } from '/@/renderer/features/context-menu/menus/queue-context-menu';
 import { SongContextMenu } from '/@/renderer/features/context-menu/menus/song-context-menu';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
+import { isCapacitorNative } from '/@/renderer/utils/is-capacitor';
 import { ContextMenu } from '/@/shared/components/context-menu/context-menu';
 import {
     Album,
@@ -34,16 +36,23 @@ export const ContextMenuController = createCallable<ContextMenuControllerProps, 
     ({ call, cmd, event }) => {
         const { libraryId } = useParams() as { libraryId: string };
         const queryClient = useQueryClient();
+        const isMobile = useIsMobile() || isCapacitorNative();
 
         const triggerRef = useRef<HTMLDivElement>(null);
         const isExecuted = useRef<boolean>(false);
 
         useEffect(() => {
-            if (isExecuted.current) {
+            if (!triggerRef.current) {
                 return;
             }
 
-            if (!triggerRef.current) {
+            if (isMobile) {
+                // On mobile, the menu is rendered open directly below (controlled
+                // via the `open` prop). No synthetic contextmenu event is needed.
+                return;
+            }
+
+            if (isExecuted.current) {
                 return;
             }
 
@@ -60,12 +69,13 @@ export const ContextMenuController = createCallable<ContextMenuControllerProps, 
             };
 
             isExecuted.current = true;
-
             handleContextMenu();
-        }, [call, cmd, event, event.clientX, event.clientY, libraryId, queryClient]);
+        }, [call, cmd, event, event.clientX, event.clientY, isMobile, libraryId, queryClient]);
 
+        // On mobile the menu renders open as a full-screen panel. On desktop it
+        // opens via the synthetic contextmenu event dispatched above.
         return (
-            <ContextMenu>
+            <ContextMenu mobile={isMobile} open={isMobile}>
                 <ContextMenu.Target>
                     <div
                         ref={triggerRef}

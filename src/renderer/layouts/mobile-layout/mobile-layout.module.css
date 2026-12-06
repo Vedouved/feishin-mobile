@@ -4,9 +4,9 @@
     grid-template-areas:
         'window-bar'
         'main-content'
-        'player';
-    grid-template-rows: 0 calc(100vh - 90px) 90px;
-    grid-template-rows: 0 calc(100dvh - 90px) 90px;
+        'player'
+        'navbar';
+    grid-template-rows: 0 minmax(0, 1fr) auto auto;
     grid-template-columns: 1fr;
     gap: 0;
     width: 100vw;
@@ -16,26 +16,22 @@
     background: var(--theme-colors-background);
 }
 
+.shell {
+    grid-template-areas:
+        'window-bar'
+        'main-content'
+        'player';
+    grid-template-rows: 0 minmax(0, 1fr) auto;
+}
+
 .windows,
 .macos {
-    grid-template-rows: 30px calc(100vh - 120px) 90px;
-    grid-template-rows: 30px calc(100dvh - 120px) 90px;
+    grid-template-rows: 30px minmax(0, 1fr) auto auto;
 }
 
-.drawer-button {
-    position: absolute;
-    bottom: calc(90px + 0.75rem);
-    left: 0.75rem;
-    z-index: 100;
-    background: color-mix(in srgb, var(--theme-colors-background) 90%, transparent);
-    border: 1px solid var(--theme-colors-border);
-    backdrop-filter: blur(10px);
-}
-
-@media (height < 192px) {
-    .drawer-button {
-        display: none;
-    }
+.windows.shell,
+.macos.shell {
+    grid-template-rows: 30px minmax(0, 1fr) auto;
 }
 
 .main-content {

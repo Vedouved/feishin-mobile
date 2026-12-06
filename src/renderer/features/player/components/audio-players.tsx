@@ -47,6 +47,7 @@ import {
     usePlaybackType,
     useSettingsStoreActions,
 } from '/@/renderer/store';
+import { isCapacitorNative } from '/@/renderer/utils/is-capacitor';
 import { logger } from '/@/renderer/utils/logger';
 import { toast } from '/@/shared/components/toast/toast';
 import { LibraryItem } from '/@/shared/types/domain-types';
@@ -211,6 +212,13 @@ const AudioPlayersContent = ({
 
     useEffect(() => {
         if (playbackType !== PlayerType.WEB || !webAudio || !('AudioContext' in window)) {
+            return;
+        }
+
+        // Android WebView cannot route cross-origin media through Web Audio
+        // unless the stream is served with CORS headers, which most music
+        // servers do not do. Play directly through the media element instead.
+        if (isCapacitorNative()) {
             return;
         }
 

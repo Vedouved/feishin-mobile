@@ -6,6 +6,10 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { kuromojiDictionaryPlugin } from './vite.kuromoji-plugin';
 import { createReactPlugin } from './vite.react-plugin';
 
+// The Android (Capacitor) build serves bundled assets directly and does not need a
+// service worker; its precache manifest does not resolve under the WebView origin.
+const isCapacitorBuild = process.env.CAPACITOR_BUILD === 'true';
+
 export default defineConfig({
     base: './',
     build: {
@@ -72,6 +76,7 @@ export default defineConfig({
             web: true,
         }),
         VitePWA({
+            disable: isCapacitorBuild,
             devOptions: {
                 // The PWA will not be shown during development
                 enabled: false,

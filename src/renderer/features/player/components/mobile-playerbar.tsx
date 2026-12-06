@@ -21,6 +21,7 @@ import {
     useFullScreenPlayerStoreActions,
     usePlayerSong,
     usePlayerStatus,
+    usePlayerTimestamp,
     useSetFullScreenPlayerStore,
 } from '/@/renderer/store';
 import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
@@ -48,6 +49,13 @@ export const MobilePlayerbar = () => {
     const isSongDefined = Boolean(currentSong?.id);
     const isRadioMode = isRadioActive;
 
+    const currentTime = usePlayerTimestamp();
+    const songDuration = currentSong?.duration ? currentSong.duration / 1000 : 0;
+    const showProgress = !isRadioMode && songDuration > 0;
+    const progressPercent = showProgress
+        ? Math.min(100, Math.max(0, (currentTime / songDuration) * 100))
+        : 0;
+
     const handleToggleFullScreenPlayer = (e?: KeyboardEvent | MouseEvent<HTMLDivElement>) => {
         e?.stopPropagation();
         // Set active tab to player when opening fullscreen player
@@ -73,7 +81,16 @@ export const MobilePlayerbar = () => {
 
     return (
         <div className={clsx(styles.container, PlaybackSelectors.mediaPlayer)}>
-            <div className={styles.contentWrapper}>
+            {showProgress && (
+                <div aria-hidden className={styles.progressTrack}>
+                    <div className={styles.progressFill} style={{ width: `${progressPercent}%` }} />
+                </div>
+            )}
+            <div
+                className={styles.contentWrapper}
+                onClick={handleToggleFullScreenPlayer}
+                onContextMenu={handleToggleContextMenu}
+            >
                 <LayoutGroup>
                     <AnimatePresence initial={false} mode="popLayout">
                         {currentSong?.id && (
@@ -129,14 +146,20 @@ export const MobilePlayerbar = () => {
                             />
                         ) : (
                             <>
-                                <div className={styles.lineItem} onClick={stopPropagation}>
+                                <div
+                                    className={styles.lineItem}
+                                    onClick={handleToggleFullScreenPlayer}
+                                >
                                     <Group align="center" gap="xs" wrap="nowrap">
                                         <Text
                                             className={PlaybackSelectors.songTitle}
                                             component={Link}
                                             fw={500}
                                             isLink
-                                            onClick={handleToggleFullScreenPlayer}
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                handleToggleFullScreenPlayer(e);
+                                            }}
                                             onContextMenu={handleToggleContextMenu}
                                             overflow="hidden"
                                             size="sm"
@@ -148,7 +171,10 @@ export const MobilePlayerbar = () => {
                                         {isSongDefined && (
                                             <ActionIcon
                                                 icon="ellipsisVertical"
-                                                onClick={handleToggleContextMenu}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleToggleContextMenu(e);
+                                                }}
                                                 size="xs"
                                                 styles={{
                                                     root: {
@@ -166,7 +192,7 @@ export const MobilePlayerbar = () => {
                                         styles.secondary,
                                         PlaybackSelectors.songArtist,
                                     )}
-                                    onClick={stopPropagation}
+                                    onClick={handleToggleFullScreenPlayer}
                                 >
                                     {artists?.map((artist, index) => (
                                         <React.Fragment key={`bar-${artist.id}`}>
@@ -193,32 +219,6 @@ export const MobilePlayerbar = () => {
                                             </Text>
                                         </React.Fragment>
                                     ))}
-                                </div>
-                                <div
-                                    className={clsx(
-                                        styles.lineItem,
-                                        styles.secondary,
-                                        PlaybackSelectors.songAlbum,
-                                    )}
-                                    onClick={stopPropagation}
-                                >
-                                    <Text
-                                        component={Link}
-                                        fw={500}
-                                        isLink
-                                        onClick={handleToggleFullScreenPlayer}
-                                        overflow="hidden"
-                                        size="xs"
-                                        to={
-                                            currentSong?.albumId
-                                                ? generatePath(AppRoute.LIBRARY_ALBUMS_DETAIL, {
-                                                      albumId: currentSong.albumId,
-                                                  })
-                                                : ''
-                                        }
-                                    >
-                                        {currentSong?.album || '—'}
-                                    </Text>
                                 </div>
                             </>
                         )}

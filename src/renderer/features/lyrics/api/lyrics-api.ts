@@ -4,13 +4,17 @@ import isElectron from 'is-electron';
 import { api } from '/@/renderer/api';
 import { queryKeys } from '/@/renderer/api/query-keys';
 import { getDefaultStructuredIndex } from '/@/renderer/features/lyrics/api/lyrics-utils';
+import {
+    getRemoteLyricsByRemoteId as webGetRemoteLyricsByRemoteId,
+    getRemoteLyricsBySong as webGetRemoteLyricsBySong,
+    searchRemoteLyrics as webSearchRemoteLyrics,
+} from '/@/renderer/features/lyrics/api/web-lyrics-provider';
 import { queryClient, QueryHookArgs } from '/@/renderer/lib/react-query';
 import { getServerById, useSettingsStore } from '/@/renderer/store';
 import { hasFeature } from '/@/shared/api/utils';
 import {
     FullLyricsMetadata,
     InternetProviderLyricResponse,
-    InternetProviderLyricSearchResponse,
     LyricGetQuery,
     LyricSearchQuery,
     LyricsOverride,
@@ -47,6 +51,10 @@ const timeExp = /\[(\d{2,}):(\d{2})(?:\.(\d{2,3}))?]([^\n]+)(\n|$)/g;
 const alternateTimeExp = /\[(\d*),(\d*)]([^\n]+)(\n|$)/g;
 
 const formatLyrics = (lyrics: string) => {
+    if (typeof lyrics !== 'string') {
+        return lyrics;
+    }
+
     const synchronizedLines = lyrics.matchAll(timeExp);
     const formattedLyrics: SynchronizedLyrics = [];
 
@@ -197,7 +205,7 @@ export async function fetchRemoteLyricsAuto(song: QueueSong): Promise<FullLyrics
     const { fetch } = useSettingsStore.getState().lyrics;
     if (!fetch) return null;
     const remoteLyricsResult: InternetProviderLyricResponse | null =
-        await lyricsIpc?.getRemoteLyricsBySong(song);
+        (await lyricsIpc?.getRemoteLyricsBySong(song)) ?? (await webGetRemoteLyricsBySong(song));
 
     if (remoteLyricsResult) {
         return {
@@ -214,7 +222,9 @@ export async function fetchRemoteLyricsById(params: {
     remoteSource: LyricSource;
     song?: QueueSong | Song;
 }): Promise<LyricsResponse | null> {
-    const result = await lyricsIpc?.getRemoteLyricsByRemoteId(params as LyricGetQuery);
+    const result =
+        (await lyricsIpc?.getRemoteLyricsByRemoteId(params as LyricGetQuery)) ??
+        (await webGetRemoteLyricsByRemoteId(params as LyricGetQuery));
     if (result) return formatLyrics(result);
     return null;
 }
@@ -267,9 +277,10 @@ export const lyricsQueries = {
                 if (lyricsIpc) {
                     return lyricsIpc.searchRemoteLyrics(args.query);
                 }
-                return {} as Record<LyricSource, InternetProviderLyricSearchResponse[]>;
+                return webSearchRemoteLyrics(args.query);
             },
             queryKey: queryKeys.songs.lyricsSearch(args.query),
+            retry: 1,
             staleTime: 1000 * 60 * 1,
             ...args.options,
         });
@@ -371,6 +382,7 @@ export const lyricsQueries = {
                 };
             },
             queryKey: lyricsKey,
+            retry: 1,
             staleTime: Infinity,
             ...args.options,
         });
@@ -388,6 +400,7 @@ export const lyricsQueries = {
                 });
             },
             queryKey: queryKeys.songs.lyricsByRemoteId(args.query),
+            retry: 1,
             staleTime: Infinity,
             ...args.options,
         });

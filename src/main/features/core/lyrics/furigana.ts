@@ -1,6 +1,7 @@
 import Kuroshiro from 'kuroshiro';
 import KuromojiAnalyzer from 'kuroshiro-analyzer-kuromoji';
 import { hasJapanese, kanaToRomaji, patchTokens } from 'kuroshiro/lib/util';
+import { toHiragana, toRomaji } from 'wanakana';
 
 // doc: https://kuroshiro.org
 
@@ -62,8 +63,10 @@ export const convertFurigana = async (text: string): Promise<string> => {
         const kuroshiro = await getKuroshiro();
         return await kuroshiro.convert(text, { mode: 'furigana', to: 'hiragana' });
     } catch (e) {
+        // Fallback to wanakana when kuroshiro's dictionary is unavailable
+        // (e.g. Capacitor WebView where the 129MB dictionary fails to load).
         console.error('Furigana conversion error: ', e);
-        return text;
+        return toHiragana(text);
     }
 };
 
@@ -81,7 +84,7 @@ export const convertFuriganaFragment = async (text: string): Promise<string> => 
         return await kuroshiro.convert(text, { mode: 'furigana', to: 'hiragana' });
     } catch (e) {
         console.error('Furigana fragment conversion error: ', e);
-        return text;
+        return toHiragana(text);
     }
 };
 
@@ -98,8 +101,10 @@ export const convertRomaji = async (text: string): Promise<string> => {
         const kuroshiro = await getKuroshiro();
         return await kuroshiro.convert(text, { mode: 'spaced', to: 'romaji' });
     } catch (e) {
+        // Fallback to wanakana (self-contained, no dictionary needed) when
+        // kuroshiro's dictionary is unavailable (e.g. Capacitor WebView).
         console.error('Romaji conversion error: ', e);
-        return '';
+        return toRomaji(text);
     }
 };
 
@@ -127,8 +132,23 @@ export const parseLyricsTextTokens = async (text: string): Promise<LyricTextToke
             };
         });
     } catch (e) {
+        // Fallback to simple character-based tokenization when kuroshiro's
+        // dictionary is unavailable (e.g. Capacitor WebView).
         console.error('Lyrics token parse error: ', e);
-        return [];
+
+        const tokens: LyricTextToken[] = [];
+        let cursor = 0;
+
+        for (const char of text) {
+            tokens.push({
+                endChar: cursor + char.length,
+                startChar: cursor,
+                text: char,
+            });
+            cursor += char.length;
+        }
+
+        return tokens;
     }
 };
 
@@ -169,7 +189,28 @@ export const convertRomajiTokens = async (text: string): Promise<RomajiToken[]> 
             },
         );
     } catch (e) {
+        // Fallback to wanakana + simple character-based tokenization when
+        // kuroshiro's dictionary is unavailable (e.g. Capacitor WebView).
         console.error('Romaji token conversion error: ', e);
-        return [];
+        const tokens: RomajiToken[] = [];
+        let cursor = 0;
+
+        // Split into kana/kanji runs so romaji aligns per segment.
+        const runs = text.match(
+            /[\u3040-\u309f\u30a0-\u30ff]+|[\u4e00-\u9fff\u3400-\u4dbf]+|[^\u3040-\u309f\u30a0-\u30ff\u4e00-\u9fff\u3400-\u4dbf]+/gu,
+        ) ?? [text];
+
+        for (const run of runs) {
+            const runRomaji = toRomaji(run);
+            tokens.push({
+                endChar: cursor + run.length,
+                romaji: runRomaji || run,
+                startChar: cursor,
+                text: run,
+            });
+            cursor += run.length;
+        }
+
+        return tokens;
     }
 };

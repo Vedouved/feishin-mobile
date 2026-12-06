@@ -22,6 +22,7 @@ import {
     getOverlayLayerKey,
     lyricsHasWordCues,
 } from '/@/renderer/features/lyrics/api/lyrics-utils';
+import { convertKorean, convertPinyin } from '/@/renderer/features/lyrics/api/romanization';
 import { openLyricsExportModal } from '/@/renderer/features/lyrics/components/lyrics-export-form';
 import {
     useFuriganaLyrics,
@@ -67,6 +68,8 @@ export const Lyrics = ({ fadeOutNoLyricsMessage = true, settingsKey = 'default' 
         delayMs,
         enableAutoTranslation,
         enableFurigana,
+        enableKorean,
+        enablePinyin,
         enableRomaji,
         preferLocalLyrics,
         translationApiKey,
@@ -166,6 +169,40 @@ export const Lyrics = ({ fadeOutNoLyricsMessage = true, settingsKey = 'default' 
         !!enableRomaji,
     );
 
+    const pinyinConvertedLyrics = useMemo(() => {
+        if (!enablePinyin || !lyrics?.lyrics) return null;
+        if (typeof lyrics.lyrics === 'string') {
+            return { ...lyrics, lyrics: convertPinyin(lyrics.lyrics) };
+        }
+        if (Array.isArray(lyrics.lyrics)) {
+            return {
+                ...lyrics,
+                lyrics: lyrics.lyrics.map((line) => ({
+                    ...line,
+                    text: convertPinyin(line.text),
+                })),
+            };
+        }
+        return null;
+    }, [enablePinyin, lyrics]);
+
+    const koreanConvertedLyrics = useMemo(() => {
+        if (!enableKorean || !lyrics?.lyrics) return null;
+        if (typeof lyrics.lyrics === 'string') {
+            return { ...lyrics, lyrics: convertKorean(lyrics.lyrics) };
+        }
+        if (Array.isArray(lyrics.lyrics)) {
+            return {
+                ...lyrics,
+                lyrics: lyrics.lyrics.map((line) => ({
+                    ...line,
+                    text: convertKorean(line.text),
+                })),
+            };
+        }
+        return null;
+    }, [enableKorean, lyrics]);
+
     const rawSyncedLyrics = useMemo(() => {
         if (!synced || !lyrics || !('lyrics' in lyrics) || !Array.isArray(lyrics.lyrics)) {
             return null;
@@ -179,8 +216,23 @@ export const Lyrics = ({ fadeOutNoLyricsMessage = true, settingsKey = 'default' 
         if (enableFurigana && furiganaConvertedLyrics) {
             return { ...lyrics, lyrics: furiganaConvertedLyrics };
         }
+        if (enablePinyin && pinyinConvertedLyrics) {
+            return pinyinConvertedLyrics;
+        }
+        if (enableKorean && koreanConvertedLyrics) {
+            return koreanConvertedLyrics;
+        }
         return lyrics;
-    }, [enableFurigana, isLyricsDisabled, lyrics, furiganaConvertedLyrics]);
+    }, [
+        enableFurigana,
+        enableKorean,
+        enablePinyin,
+        isLyricsDisabled,
+        lyrics,
+        furiganaConvertedLyrics,
+        pinyinConvertedLyrics,
+        koreanConvertedLyrics,
+    ]);
 
     const currentOffsetMs = useMemo(() => {
         if (!data) return 0;
@@ -385,7 +437,7 @@ export const Lyrics = ({ fadeOutNoLyricsMessage = true, settingsKey = 'default' 
                       overrideData: null,
                       overrideSelection: null,
                       remoteAuto: null,
-                      suppressRemoteAuto: true,
+                      suppressRemoteAuto: false,
                   }
                 : prev,
         );

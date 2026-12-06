@@ -5,12 +5,19 @@ import { ListFilters, ListFiltersTitle } from '/@/renderer/features/shared/compo
 import { ListWithSidebarContainer } from '/@/renderer/features/shared/components/list-with-sidebar-container';
 import { SaveAsCollectionButton } from '/@/renderer/features/shared/components/save-as-collection-button';
 import { useSongListFilters } from '/@/renderer/features/songs/hooks/use-song-list-filters';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import { ItemListSettings, useCurrentServer, useListSettings } from '/@/renderer/store';
+import { isCapacitorNative } from '/@/renderer/utils/is-capacitor';
 import { ScrollArea } from '/@/shared/components/scroll-area/scroll-area';
 import { Spinner } from '/@/shared/components/spinner/spinner';
 import { Stack } from '/@/shared/components/stack/stack';
 import { LibraryItem, SongListQuery } from '/@/shared/types/domain-types';
-import { ItemListKey, ListDisplayType, ListPaginationType } from '/@/shared/types/types';
+import {
+    ItemListKey,
+    ListDisplayType,
+    ListPaginationType,
+    TableColumn,
+} from '/@/shared/types/types';
 
 const SongListInfiniteGrid = lazy(() =>
     import('/@/renderer/features/songs/components/song-list-infinite-grid').then((module) => ({
@@ -89,8 +96,39 @@ export const SongListView = ({
 }: ItemListSettings & { overrideQuery?: OverrideSongListQuery }) => {
     const server = useCurrentServer();
     const { pageKey } = useListContext();
+    const isMobile = useIsMobile() || isCapacitorNative();
 
     const { query } = useSongListFilters(pageKey as ItemListKey);
+
+    // Mobile: continuous scroll instead of paginated pages.
+    const effectivePagination = isMobile ? ListPaginationType.INFINITE : pagination;
+
+    // Mobile: slim the table down to cover art + title + duration so it fits narrow screens.
+    const effectiveTable = useMemo((): ItemListSettings['table'] => {
+        if (!isMobile) return table;
+        return {
+            ...table,
+            autoFitColumns: true,
+            columns: [
+                {
+                    align: 'start' as const,
+                    autoSize: true,
+                    id: TableColumn.TITLE_COMBINED,
+                    isEnabled: true,
+                    pinned: null,
+                    width: 300,
+                },
+                {
+                    align: 'end' as const,
+                    autoSize: false,
+                    id: TableColumn.DURATION,
+                    isEnabled: true,
+                    pinned: null,
+                    width: 60,
+                },
+            ],
+        };
+    }, [table, isMobile]);
 
     const mergedQuery = useMemo(() => {
         if (!overrideQuery) {
@@ -107,7 +145,7 @@ export const SongListView = ({
 
     switch (display) {
         case ListDisplayType.GRID: {
-            switch (pagination) {
+            switch (effectivePagination) {
                 case ListPaginationType.INFINITE:
                     return (
                         <SongListInfiniteGrid
@@ -135,37 +173,37 @@ export const SongListView = ({
             }
         }
         case ListDisplayType.TABLE: {
-            switch (pagination) {
+            switch (effectivePagination) {
                 case ListPaginationType.INFINITE:
                     return (
                         <SongListInfiniteTable
-                            autoFitColumns={table.autoFitColumns}
-                            columns={table.columns}
-                            enableAlternateRowColors={table.enableAlternateRowColors}
-                            enableHeader={table.enableHeader}
-                            enableHorizontalBorders={table.enableHorizontalBorders}
-                            enableRowHoverHighlight={table.enableRowHoverHighlight}
-                            enableVerticalBorders={table.enableVerticalBorders}
+                            autoFitColumns={effectiveTable.autoFitColumns}
+                            columns={effectiveTable.columns}
+                            enableAlternateRowColors={effectiveTable.enableAlternateRowColors}
+                            enableHeader={effectiveTable.enableHeader}
+                            enableHorizontalBorders={effectiveTable.enableHorizontalBorders}
+                            enableRowHoverHighlight={effectiveTable.enableRowHoverHighlight}
+                            enableVerticalBorders={effectiveTable.enableVerticalBorders}
                             itemsPerPage={itemsPerPage}
                             query={mergedQuery}
                             serverId={server.id}
-                            size={table.size}
+                            size={effectiveTable.size}
                         />
                     );
                 case ListPaginationType.PAGINATED:
                     return (
                         <SongListPaginatedTable
-                            autoFitColumns={table.autoFitColumns}
-                            columns={table.columns}
-                            enableAlternateRowColors={table.enableAlternateRowColors}
-                            enableHeader={table.enableHeader}
-                            enableHorizontalBorders={table.enableHorizontalBorders}
-                            enableRowHoverHighlight={table.enableRowHoverHighlight}
-                            enableVerticalBorders={table.enableVerticalBorders}
+                            autoFitColumns={effectiveTable.autoFitColumns}
+                            columns={effectiveTable.columns}
+                            enableAlternateRowColors={effectiveTable.enableAlternateRowColors}
+                            enableHeader={effectiveTable.enableHeader}
+                            enableHorizontalBorders={effectiveTable.enableHorizontalBorders}
+                            enableRowHoverHighlight={effectiveTable.enableRowHoverHighlight}
+                            enableVerticalBorders={effectiveTable.enableVerticalBorders}
                             itemsPerPage={itemsPerPage}
                             query={mergedQuery}
                             serverId={server.id}
-                            size={table.size}
+                            size={effectiveTable.size}
                         />
                     );
                 default:

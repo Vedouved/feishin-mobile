@@ -7,7 +7,10 @@ import styles from './library-header-bar.module.css';
 import { useIsPlayerFetching, usePlayer } from '/@/renderer/features/player/context/player-context';
 import { DefaultPlayButton } from '/@/renderer/features/shared/components/play-button';
 import { PlayButtonGroupPopover } from '/@/renderer/features/shared/components/play-button-group';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import { useCurrentServerId } from '/@/renderer/store';
+import { isCapacitorNative } from '/@/renderer/utils/is-capacitor';
+import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 import { Badge, BadgeProps } from '/@/shared/components/badge/badge';
 import { Spinner } from '/@/shared/components/spinner/spinner';
 import { TextTitle } from '/@/shared/components/text-title/text-title';
@@ -55,6 +58,7 @@ const HeaderPlayButton = ({
 }: HeaderPlayButtonProps) => {
     const serverId = useCurrentServerId();
     const player = usePlayer();
+    const isMobile = useIsMobile() || isCapacitorNative();
 
     const handlePlay = useCallback(
         (playType: Play) => {
@@ -72,9 +76,34 @@ const HeaderPlayButton = ({
     );
 
     const isPlayerFetching = useIsPlayerFetching();
-
     const [isOpen, setIsOpen] = useState(false);
     const buttonRef = useRef<HTMLButtonElement>(null);
+
+    // Mobile (Spotify-style): the big play button plays the whole list
+    // immediately and a separate shuffle button starts a shuffled queue.
+    // Desktop keeps the play/next/last popover.
+    if (isMobile) {
+        return (
+            <div className={styles.playButtonContainer}>
+                <DefaultPlayButton
+                    className={className}
+                    loading={isPlayerFetching}
+                    onClick={() => handlePlay(Play.NOW)}
+                    variant={variant}
+                    {...props}
+                />
+                <ActionIcon
+                    disabled={isPlayerFetching}
+                    icon="mediaShuffle"
+                    iconProps={{ size: 'lg' }}
+                    onClick={() => handlePlay(Play.SHUFFLE)}
+                    size="lg"
+                    tooltip={{ label: 'Shuffle' }}
+                    variant="transparent"
+                />
+            </div>
+        );
+    }
 
     return (
         <div className={styles.playButtonContainer}>

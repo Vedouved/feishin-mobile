@@ -16,6 +16,7 @@ import {
     useSettingsStoreActions,
     useZoomFactor,
 } from '/@/renderer/store';
+import { isCapacitorNative } from '/@/renderer/utils/is-capacitor';
 
 interface ResponsiveLayoutProps {
     shell?: boolean;
@@ -24,7 +25,7 @@ interface ResponsiveLayoutProps {
 const ResponsiveLayoutBase = ({ shell }: ResponsiveLayoutProps) => {
     const isMobile = useIsMobile();
 
-    if (isMobile) {
+    if (isMobile || isCapacitorNative()) {
         return <MobileLayout shell={shell} />;
     }
 

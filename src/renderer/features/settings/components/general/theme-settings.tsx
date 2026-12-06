@@ -9,9 +9,11 @@ import {
     SettingOption,
     SettingsSection,
 } from '/@/renderer/features/settings/components/settings-section';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import { useCustomThemes, useCustomThemesStore } from '/@/renderer/store/custom-themes.store';
 import { useGeneralSettings, useSettingsStoreActions } from '/@/renderer/store/settings.store';
 import { THEME_DATA, useSetColorScheme } from '/@/renderer/themes/use-app-theme';
+import { isCapacitorNative } from '/@/renderer/utils/is-capacitor';
 import { Button } from '/@/shared/components/button/button';
 import { ColorInput } from '/@/shared/components/color-input/color-input';
 import { Group } from '/@/shared/components/group/group';
@@ -105,6 +107,11 @@ const CustomThemesManager = memo(() => {
     const { t } = useTranslation();
     const customThemes = useCustomThemes();
     const { openThemesFolder, refresh } = useCustomThemesStore();
+    const isMobile = useIsMobile() || isCapacitorNative();
+
+    if (isMobile) {
+        return null;
+    }
 
     const erroredThemes = customThemes.filter((theme) => theme.error);
     const warnedThemes = customThemes.filter((theme) => !theme.error && theme.warnings?.length);

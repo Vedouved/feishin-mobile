@@ -21,7 +21,8 @@ import {
 import { LibraryItem, QueueSong } from '/@/shared/types/domain-types';
 import { PlayerStatus, PlayerType } from '/@/shared/types/types';
 
-const mediaSession = navigator.mediaSession;
+// `navigator.mediaSession` is missing in Android WebView, so guard all usage below.
+const mediaSession = typeof navigator !== 'undefined' ? navigator.mediaSession : undefined;
 
 export const useMediaSession = () => {
     const { mediaSession: mediaSessionEnabled } = usePlaybackSettings();
@@ -66,6 +67,11 @@ export const useMediaSession = () => {
     }, [stationName]);
 
     const isMediaSessionEnabled = useMemo(() => {
+        // Media Session is unavailable in some WebViews (e.g. Android).
+        if (!mediaSession) {
+            return false;
+        }
+
         // Always enable media session on web
         if (!isElectron()) {
             return true;
@@ -82,6 +88,10 @@ export const useMediaSession = () => {
     // enabling the setting after mount correctly registers handlers instead of
     // silently no-oping because the [] effect already ran.
     useEffect(() => {
+        if (!mediaSession) {
+            return;
+        }
+
         if (!isMediaSessionEnabled) {
             mediaSession.setActionHandler('nexttrack', null);
             mediaSession.setActionHandler('pause', null);
@@ -173,6 +183,10 @@ export const useMediaSession = () => {
     const updateMediaSessionMetadata = useCallback(
         (song: QueueSong | undefined) => {
             // Read from ref so this callback is never stale regardless of when it was created
+            if (!mediaSession || typeof MediaMetadata === 'undefined') {
+                return;
+            }
+
             if (!isMediaSessionEnabledRef.current) {
                 return;
             }
@@ -247,6 +261,10 @@ export const useMediaSession = () => {
     // subscribeCurrentTrack and subscribePlayerStatus are stable Zustand subscriptions with
     // proper equality checks — registered once on mount and never torn down mid-session.
     useEffect(() => {
+        if (!mediaSession) {
+            return;
+        }
+
         const unsubscribeCurrentSong = subscribeCurrentTrack(({ song }) => {
             if (!isMediaSessionEnabledRef.current) {
                 return;

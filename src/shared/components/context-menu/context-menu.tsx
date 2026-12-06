@@ -7,6 +7,7 @@ import {
     createContext,
     Fragment,
     type ReactNode,
+    useCallback,
     useContext,
     useEffect,
     useMemo,
@@ -16,11 +17,14 @@ import {
 
 import styles from './context-menu.module.css';
 
+import i18n from '/@/i18n/i18n';
+import { ActionIcon } from '/@/shared/components/action-icon/action-icon';
 import { animationVariants } from '/@/shared/components/animations/animation-variants';
 import { AppIcon, Icon } from '/@/shared/components/icon/icon';
 import { ScrollArea } from '/@/shared/components/scroll-area/scroll-area';
 
 interface ContextMenuContext {
+    mobile: boolean;
     open: boolean;
     setOpen: Dispatch<SetStateAction<boolean>>;
 }
@@ -39,6 +43,9 @@ interface ContentProps {
 
 interface ContextMenuProps {
     children: ReactNode;
+    mobile?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    open?: boolean;
 }
 
 interface DividerProps {}
@@ -71,13 +78,24 @@ interface TargetProps {
 }
 
 export function ContextMenu(props: ContextMenuProps) {
-    const { children } = props;
+    const { children, mobile = false, onOpenChange, open: openProp } = props;
 
-    const [open, setOpen] = useState(false);
-    const context = useMemo(() => ({ open, setOpen }), [open]);
+    const [openState, setOpenState] = useState(false);
+    const open = openProp !== undefined ? openProp : openState;
+    const setOpen = useCallback(
+        (next: ((prev: boolean) => boolean) | boolean) => {
+            const resolved =
+                typeof next === 'function' ? (next as (prev: boolean) => boolean)(openState) : next;
+            setOpenState(resolved);
+            onOpenChange?.(resolved);
+        },
+        [openState, onOpenChange],
+    );
+
+    const context = useMemo(() => ({ mobile, open, setOpen }), [mobile, open, setOpen]);
 
     return (
-        <RadixContextMenu.Root onOpenChange={setOpen}>
+        <RadixContextMenu.Root onOpenChange={setOpen} open={open}>
             <ContextMenuContext.Provider value={context}>{children}</ContextMenuContext.Provider>
         </RadixContextMenu.Root>
     );
@@ -85,22 +103,58 @@ export function ContextMenu(props: ContextMenuProps) {
 
 function Content(props: ContentProps) {
     const { bottomStickyContent, children, stickyContent } = props;
-    const { open } = useContext(ContextMenuContext) as ContextMenuContext;
+    const { mobile, open, setOpen } = useContext(ContextMenuContext) as ContextMenuContext;
+
+    // On mobile the menu renders as a full screen panel. Register a closer so
+    // the Android back button dismisses it before navigating.
+    useEffect(() => {
+        if (!mobile || !open) {
+            return;
+        }
+
+        const win = window as typeof window & { __feishinCloseContextMenu?: () => void };
+        win.__feishinCloseContextMenu = () => setOpen(false);
+
+        return () => {
+            delete win.__feishinCloseContextMenu;
+        };
+    }, [mobile, open, setOpen]);
 
     return (
         <AnimatePresence>
             {open && (
                 <RadixContextMenu.Portal forceMount>
-                    <RadixContextMenu.Content asChild className={styles.content}>
+                    <RadixContextMenu.Content
+                        asChild
+                        className={clsx(styles.content, { [styles.mobileContent]: mobile })}
+                        collisionPadding={8}
+                    >
                         <motion.div
                             animate="show"
-                            className={styles.content}
+                            className={clsx(styles.content, {
+                                [styles.mobileContent]: mobile,
+                            })}
                             exit="hidden"
                             initial="hidden"
                         >
-                            {stickyContent}
-                            <ScrollArea className={styles.maxHeight}>{children}</ScrollArea>
-                            {bottomStickyContent}
+                            {mobile && (
+                                <div className={styles.mobileHeader}>
+                                    {bottomStickyContent}
+                                    <ActionIcon
+                                        aria-label={i18n.t('common.close')}
+                                        className={styles.mobileClose}
+                                        icon="x"
+                                        onClick={() => setOpen(false)}
+                                        size="md"
+                                        variant="subtle"
+                                    />
+                                </div>
+                            )}
+                            {mobile && stickyContent}
+                            <ScrollArea className={mobile ? styles.mobileScroll : styles.maxHeight}>
+                                {children}
+                            </ScrollArea>
+                            {!mobile && bottomStickyContent}
                         </motion.div>
                     </RadixContextMenu.Content>
                 </RadixContextMenu.Portal>
@@ -243,6 +297,7 @@ function SubmenuContent(props: SubmenuContentProps) {
                 <RadixContextMenu.Portal forceMount>
                     <RadixContextMenu.SubContent
                         className={styles.content}
+                        collisionPadding={8}
                         onMouseEnter={handleMouseEnter}
                         onMouseLeave={handleMouseLeave}
                     >
@@ -308,6 +363,11 @@ function SubmenuTarget(props: SubmenuTargetProps) {
         <RadixContextMenu.SubTrigger
             className={clsx({ [styles.disabled]: disabled })}
             disabled={disabled}
+            onClick={() => {
+                if (!disabled) {
+                    setOpen(true);
+                }
+            }}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
         >

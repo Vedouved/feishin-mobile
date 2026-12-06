@@ -3,11 +3,14 @@ import { useTranslation } from 'react-i18next';
 
 import { AdvancedTab } from '/@/renderer/features/settings/components/advanced/advanced-tab';
 import { GeneralTab } from '/@/renderer/features/settings/components/general/general-tab';
+import { LyricSettings } from '/@/renderer/features/settings/components/general/lyric-settings';
 import { HotkeysTab } from '/@/renderer/features/settings/components/hotkeys/hotkeys-tab';
 import { PlaybackTab } from '/@/renderer/features/settings/components/playback/playback-tab';
 import { WindowTab } from '/@/renderer/features/settings/components/window/window-tab';
 import { LibraryContainer } from '/@/renderer/features/shared/components/library-container';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import { useSettingsStore, useSettingsStoreActions } from '/@/renderer/store/settings.store';
+import { isCapacitorNative } from '/@/renderer/utils/is-capacitor';
 import { ScrollArea } from '/@/shared/components/scroll-area/scroll-area';
 import { Tabs } from '/@/shared/components/tabs/tabs';
 
@@ -15,6 +18,7 @@ export const SettingsContent = () => {
     const { t } = useTranslation();
     const currentTab = useSettingsStore((state) => state.tab);
     const { setSettings } = useSettingsStoreActions();
+    const isMobile = useIsMobile() || isCapacitorNative();
 
     return (
         <LibraryContainer>
@@ -29,7 +33,10 @@ export const SettingsContent = () => {
                     <Tabs.List>
                         <Tabs.Tab value="general">{t('page.setting.generalTab')}</Tabs.Tab>
                         <Tabs.Tab value="playback">{t('page.setting.playbackTab')}</Tabs.Tab>
-                        <Tabs.Tab value="hotkeys">{t('page.setting.hotkeysTab')}</Tabs.Tab>
+                        {isMobile && <Tabs.Tab value="lyrics">{t('page.setting.lyrics')}</Tabs.Tab>}
+                        {!isMobile && (
+                            <Tabs.Tab value="hotkeys">{t('page.setting.hotkeysTab')}</Tabs.Tab>
+                        )}
                         {isElectron() && (
                             <Tabs.Tab value="window">{t('page.setting.windowTab')}</Tabs.Tab>
                         )}
@@ -41,9 +48,16 @@ export const SettingsContent = () => {
                     <Tabs.Panel value="playback">
                         <PlaybackTab />
                     </Tabs.Panel>
-                    <Tabs.Panel value="hotkeys">
-                        <HotkeysTab />
-                    </Tabs.Panel>
+                    {isMobile && (
+                        <Tabs.Panel value="lyrics">
+                            <LyricSettings />
+                        </Tabs.Panel>
+                    )}
+                    {!isMobile && (
+                        <Tabs.Panel value="hotkeys">
+                            <HotkeysTab />
+                        </Tabs.Panel>
+                    )}
                     {isElectron() && (
                         <Tabs.Panel value="window">
                             <WindowTab />

@@ -62,6 +62,13 @@
     background: transparent;
 }
 
+/* Queue and lyrics views get an opaque dark background instead of the
+   blurred album art backdrop. */
+.queue-state,
+.lyrics-state {
+    background: var(--theme-colors-background);
+}
+
 .player-state[style*='z-index: 2'],
 .queue-state[style*='z-index: 2'],
 .lyrics-state[style*='z-index: 2'] {

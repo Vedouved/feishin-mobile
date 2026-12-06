@@ -14,6 +14,7 @@ import {
     useRadioStore,
 } from '/@/renderer/features/radio/hooks/use-radio-player';
 import { usePlaybackSettings, usePlayerMuted, usePlayerVolume } from '/@/renderer/store';
+import { isCapacitorNative } from '/@/renderer/utils/is-capacitor';
 import { toast } from '/@/shared/components/toast/toast';
 import { PlayerStatus } from '/@/shared/types/types';
 
@@ -25,8 +26,9 @@ export function RadioWebPlayer() {
     const isRadioActive = useIsRadioActive();
     const isMuted = usePlayerMuted();
     const volume = usePlayerVolume();
-    const { preservePitch } = usePlaybackSettings();
+    const { preservePitch, webAudio: webAudioEnabled } = usePlaybackSettings();
     const { webAudio } = useWebAudio();
+    const crossOrigin = Boolean(webAudioEnabled) && !isCapacitorNative();
 
     const [playerStatus, setPlayerStatus] = useState<PlayerStatus>(
         isPlaying ? PlayerStatus.PLAYING : PlayerStatus.PAUSED,
@@ -145,6 +147,7 @@ export function RadioWebPlayer() {
 
     return (
         <WebPlayerEngine
+            crossOrigin={crossOrigin}
             isMuted={isMuted}
             isTransitioning={false}
             loopPlayer1={false}

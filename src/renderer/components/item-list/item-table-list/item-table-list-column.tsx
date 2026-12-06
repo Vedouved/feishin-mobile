@@ -66,6 +66,8 @@ import {
 } from '/@/renderer/components/item-list/item-table-list/item-table-list';
 import { useItemTableListColumnResizeLive } from '/@/renderer/components/item-list/item-table-list/item-table-list-context';
 import { ItemControls, ItemListItem } from '/@/renderer/components/item-list/types';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
+import { isCapacitorNative } from '/@/renderer/utils/is-capacitor';
 import { Flex } from '/@/shared/components/flex/flex';
 import { Icon } from '/@/shared/components/icon/icon';
 import { Skeleton } from '/@/shared/components/skeleton/skeleton';
@@ -709,6 +711,7 @@ export const TableColumnTextContainer = (
     const clampHeight = getAlbumGroupClampHeight(props);
 
     const isDragging = props.isDragging ?? false;
+    const isMobileView = useIsMobile() || isCapacitorNative();
     const mergedRef = useMergedRef(containerRef, props.dragRef ?? null);
 
     const isLastColumn = props.columnIndex === props.columns.length - 1;
@@ -735,20 +738,22 @@ export const TableColumnTextContainer = (
         );
     }, [isDataRow, props.isDraggedOver, props.rowIndex, props.tableId]);
 
+    const handleRowActivate = (event: React.MouseEvent<HTMLDivElement>) => {
+        if (isDataRow && item) {
+            const rowId = props.internalState.extractRowId(item);
+            const index = rowId ? props.internalState.findItemIndex(rowId) : -1;
+            props.controls.onDoubleClick?.({
+                event,
+                index,
+                internalState: props.internalState,
+                item: item as ItemListItem,
+                itemType: props.itemType,
+            });
+        }
+    };
+
     const handleClick = useDoubleClick({
-        onDoubleClick: (event: React.MouseEvent<HTMLDivElement>) => {
-            if (isDataRow && item) {
-                const rowId = props.internalState.extractRowId(item);
-                const index = rowId ? props.internalState.findItemIndex(rowId) : -1;
-                props.controls.onDoubleClick?.({
-                    event,
-                    index,
-                    internalState: props.internalState,
-                    item: item as ItemListItem,
-                    itemType: props.itemType,
-                });
-            }
-        },
+        onDoubleClick: handleRowActivate,
         onSingleClick: (event: React.MouseEvent<HTMLDivElement>) => {
             // Don't trigger row selection if clicking on interactive elements
             const target = event.target as HTMLElement;
@@ -757,6 +762,12 @@ export const TableColumnTextContainer = (
             );
 
             if (isInteractiveElement) {
+                return;
+            }
+
+            // On mobile a single tap plays/navigates instead of selecting.
+            if (isMobileView) {
+                handleRowActivate(event);
                 return;
             }
 
@@ -876,6 +887,7 @@ export const TableColumnContainer = (
     const clampHeight = getAlbumGroupClampHeight(props);
 
     const isDragging = props.isDragging ?? false;
+    const isMobileView = useIsMobile() || isCapacitorNative();
     const mergedRef = useMergedRef(containerRef, props.dragRef ?? null);
 
     const isLastColumn = props.columnIndex === props.columns.length - 1;
@@ -902,20 +914,22 @@ export const TableColumnContainer = (
         );
     }, [isDataRow, props.isDraggedOver, props.rowIndex, props.tableId]);
 
+    const handleRowActivate = (event: React.MouseEvent<HTMLDivElement>) => {
+        if (isDataRow && item) {
+            const rowId = props.internalState.extractRowId(item);
+            const index = rowId ? props.internalState.findItemIndex(rowId) : -1;
+            props.controls.onDoubleClick?.({
+                event,
+                index,
+                internalState: props.internalState,
+                item: item as ItemListItem,
+                itemType: props.itemType,
+            });
+        }
+    };
+
     const handleClick = useDoubleClick({
-        onDoubleClick: (event: React.MouseEvent<HTMLDivElement>) => {
-            if (isDataRow && item) {
-                const rowId = props.internalState.extractRowId(item);
-                const index = rowId ? props.internalState.findItemIndex(rowId) : -1;
-                props.controls.onDoubleClick?.({
-                    event,
-                    index,
-                    internalState: props.internalState,
-                    item: item as ItemListItem,
-                    itemType: props.itemType,
-                });
-            }
-        },
+        onDoubleClick: handleRowActivate,
         onSingleClick: (event: React.MouseEvent<HTMLDivElement>) => {
             // Don't trigger row selection if clicking on interactive elements
             const target = event.target as HTMLElement;
@@ -924,6 +938,12 @@ export const TableColumnContainer = (
             );
 
             if (isInteractiveElement) {
+                return;
+            }
+
+            // On mobile a single tap plays/navigates instead of selecting.
+            if (isMobileView) {
+                handleRowActivate(event);
                 return;
             }
 

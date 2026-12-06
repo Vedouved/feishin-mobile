@@ -18,7 +18,9 @@ import { ListSortByDropdown } from '/@/renderer/features/shared/components/list-
 import { ListSortOrderToggleButton } from '/@/renderer/features/shared/components/list-sort-order-toggle-button';
 import { FILTER_KEYS } from '/@/renderer/features/shared/utils';
 import { useSongListFilters } from '/@/renderer/features/songs/hooks/use-song-list-filters';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import { GenreTarget, useGenreTarget, useSettingsStoreActions } from '/@/renderer/store';
+import { isCapacitorNative } from '/@/renderer/utils/is-capacitor';
 import { Button } from '/@/shared/components/button/button';
 import { Divider } from '/@/shared/components/divider/divider';
 import { Flex } from '/@/shared/components/flex/flex';
@@ -35,6 +37,7 @@ export const SongListHeaderFilters = ({ toggleGenreTarget }: { toggleGenreTarget
     const songFilters = useSongListFilters();
 
     const { pageKey } = useListContext();
+    const isMobile = useIsMobile() || isCapacitorNative();
 
     const handleToggleGenreTarget = useCallback(() => {
         // Clear all filter query states
@@ -63,6 +66,12 @@ export const SongListHeaderFilters = ({ toggleGenreTarget }: { toggleGenreTarget
             isFilterValueSet(query[FILTER_KEYS.SHARED.SEARCH_TERM]),
         );
     }, [songFilters.query]);
+
+    // Mobile: filters live in a full-screen modal opened via the FilterButton.
+    // Keep the header bar clean with just the filter trigger.
+    if (isMobile) {
+        return <ListFiltersModal isActive={hasActiveFilters} itemType={LibraryItem.SONG} />;
+    }
 
     return (
         <Flex justify="space-between">

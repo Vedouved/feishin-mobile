@@ -20,6 +20,7 @@ export interface WebPlayerEngineHandle extends AudioPlayer {
 }
 
 interface WebPlayerEngineProps {
+    crossOrigin: boolean;
     isMuted: boolean;
     isTransitioning: boolean;
     loopPlayer1: boolean;
@@ -60,6 +61,7 @@ const EMPTY_SOURCE =
 
 export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
     const {
+        crossOrigin,
         isMuted,
         isTransitioning,
         loopPlayer1,
@@ -326,7 +328,10 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
         <div id="web-player-engine" style={{ display: 'none' }}>
             <ReactPlayerComponent
                 config={{
-                    file: { attributes: { crossOrigin: 'anonymous' }, forceAudio: true },
+                    file: {
+                        attributes: crossOrigin ? { crossOrigin: 'anonymous' } : {},
+                        forceAudio: true,
+                    },
                 }}
                 controls={false}
                 height={0}
@@ -352,7 +357,10 @@ export const WebPlayerEngine = (props: WebPlayerEngineProps) => {
             />
             <ReactPlayerComponent
                 config={{
-                    file: { attributes: { crossOrigin: 'anonymous' }, forceAudio: true },
+                    file: {
+                        attributes: crossOrigin ? { crossOrigin: 'anonymous' } : {},
+                        forceAudio: true,
+                    },
                 }}
                 controls={false}
                 height={0}

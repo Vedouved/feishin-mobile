@@ -3,7 +3,9 @@ import { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SettingsOptions } from '/@/renderer/features/settings/components/settings-option';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import { useCssSettings, useSettingsStoreActions } from '/@/renderer/store';
+import { isCapacitorNative } from '/@/renderer/utils/is-capacitor';
 import { sanitizeCss } from '/@/renderer/utils/sanitize';
 import { Button } from '/@/shared/components/button/button';
 import { Code } from '/@/shared/components/code/code';
@@ -14,6 +16,7 @@ import { Textarea } from '/@/shared/components/textarea/textarea';
 export const StylesSettings = memo(() => {
     const [open, setOpen] = useState(false);
     const { t } = useTranslation();
+    const isMobile = useIsMobile() || isCapacitorNative();
 
     const utils = isElectron() ? window.api.utils : null;
     const isDesktop = isElectron();
@@ -56,6 +59,10 @@ export const StylesSettings = memo(() => {
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps -- Reason: This is to only fire if an external source updates the stores css.content
     }, [content]);
+
+    if (isMobile) {
+        return null;
+    }
 
     return (
         <>

@@ -33,7 +33,11 @@ const MobileSidebarPlaylistSection = () => {
     );
 };
 
-export const MobileSidebar = () => {
+interface MobileSidebarProps {
+    onNavigate?: () => void;
+}
+
+export const MobileSidebar = ({ onNavigate }: MobileSidebarProps) => {
     const { t } = useTranslation();
     const sidebarPlaylistList = useSidebarPlaylistList();
 
@@ -96,7 +100,12 @@ export const MobileSidebar = () => {
                         <Accordion.Panel>
                             {sidebarItemsWithRoute.map((item) => {
                                 return (
-                                    <SidebarItem key={`sidebar-${item.route}`} to={item.route}>
+                                    <SidebarItem
+                                        className={styles.navItem}
+                                        key={`sidebar-${item.route}`}
+                                        onClick={onNavigate}
+                                        to={item.route}
+                                    >
                                         <Group gap="sm">
                                             <SidebarIcon route={item.route} />
                                             {item.label}

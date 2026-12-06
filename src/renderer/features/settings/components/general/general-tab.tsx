@@ -9,7 +9,9 @@ import { QueryBuilderSettings } from '/@/renderer/features/settings/components/g
 import { ScrobbleSettings } from '/@/renderer/features/settings/components/general/scrobble-settings';
 import { SidebarSettings } from '/@/renderer/features/settings/components/general/sidebar-settings';
 import { ThemeSettings } from '/@/renderer/features/settings/components/general/theme-settings';
+import { useIsMobile } from '/@/renderer/hooks/use-is-mobile';
 import { useCurrentServer } from '/@/renderer/store';
+import { isCapacitorNative } from '/@/renderer/utils/is-capacitor';
 import { hasFeature } from '/@/shared/api/utils';
 import { Divider } from '/@/shared/components/divider/divider';
 import { Stack } from '/@/shared/components/stack/stack';
@@ -18,6 +20,7 @@ import { ServerFeature } from '/@/shared/types/features-types';
 export const GeneralTab = memo(() => {
     const server = useCurrentServer();
     const supportsSmartPlaylists = hasFeature(server, ServerFeature.PLAYLISTS_SMART);
+    const isMobile = useIsMobile() || isCapacitorNative();
 
     const sections = useMemo(() => {
         const baseSections = [
@@ -27,15 +30,18 @@ export const GeneralTab = memo(() => {
             { component: ControlSettings, key: 'control' },
             { component: SidebarSettings, key: 'sidebar' },
             { component: ScrobbleSettings, key: 'scrobble' },
-            { component: LyricSettings, key: 'lyrics' },
         ];
+
+        if (!isMobile) {
+            baseSections.push({ component: LyricSettings, key: 'lyrics' });
+        }
 
         if (supportsSmartPlaylists) {
             baseSections.push({ component: QueryBuilderSettings, key: 'queryBuilder' });
         }
 
         return baseSections;
-    }, [supportsSmartPlaylists]);
+    }, [isMobile, supportsSmartPlaylists]);
 
     return (
         <Stack gap="md">

@@ -12,6 +12,7 @@ import {
     useSettingsStore,
     useSettingsStoreActions,
 } from '/@/renderer/store';
+import { isCapacitorNative } from '/@/renderer/utils/is-capacitor';
 import { Fieldset } from '/@/shared/components/fieldset/fieldset';
 import { MultiSelect } from '/@/shared/components/multi-select/multi-select';
 import { NumberInput } from '/@/shared/components/number-input/number-input';
@@ -34,6 +35,17 @@ export const LyricsSettingsForm = ({ settingsKey }: LyricsSettingsFormProps) => 
     const displaySettings = useLyricsDisplaySettings(settingsKey);
     const allLyricsDisplay = useSettingsStore((state) => state.lyricsDisplay);
     const { setSettings } = useSettingsStoreActions();
+    const isElectronApp = isElectron();
+    // NetEase/Genius/SimpMusic block browser requests; the Android build can
+    // reach them through the native HTTP bridge, a plain browser only LRCLIB.
+    const providerValues = isElectronApp
+        ? Object.values(LyricSource)
+        : isCapacitorNative()
+          ? [LyricSource.LRCLIB, LyricSource.NETEASE, LyricSource.GENIUS]
+          : [LyricSource.LRCLIB];
+    const providerSelection = lyricsSettings.sources.filter((source) =>
+        providerValues.includes(source),
+    );
 
     const updateLyricsSetting = (updates: Partial<typeof lyricsSettings>) => {
         setSettings({
@@ -402,7 +414,6 @@ export const LyricsSettingsForm = ({ settingsKey }: LyricsSettingsFormProps) => 
                 context: 'description',
             }),
             id: 'delayMs',
-            isHidden: !isElectron(),
             label: t('setting.lyricOffset'),
         },
         {
@@ -416,7 +427,6 @@ export const LyricsSettingsForm = ({ settingsKey }: LyricsSettingsFormProps) => 
                 context: 'description',
             }),
             id: 'preferLocalLyrics',
-            isHidden: !isElectron(),
             label: t('setting.preferLocalLyrics'),
         },
         {
@@ -430,7 +440,6 @@ export const LyricsSettingsForm = ({ settingsKey }: LyricsSettingsFormProps) => 
                 context: 'description',
             }),
             id: 'fetch',
-            isHidden: !isElectron(),
             label: t('setting.lyricFetch'),
         },
         {
@@ -438,8 +447,8 @@ export const LyricsSettingsForm = ({ settingsKey }: LyricsSettingsFormProps) => 
                 <MultiSelect
                     aria-label="Lyric providers"
                     clearable
-                    data={Object.values(LyricSource)}
-                    defaultValue={lyricsSettings.sources}
+                    data={providerValues}
+                    defaultValue={providerSelection}
                     onChange={(e: string[]) => {
                         localSettings?.set('lyrics', e);
                         updateLyricsSetting({ sources: e.map((source) => source as LyricSource) });
@@ -451,7 +460,6 @@ export const LyricsSettingsForm = ({ settingsKey }: LyricsSettingsFormProps) => 
                 context: 'description',
             }),
             id: 'sources',
-            isHidden: !isElectron(),
             label: t('setting.lyricFetchProvider'),
         },
         {
@@ -479,6 +487,32 @@ export const LyricsSettingsForm = ({ settingsKey }: LyricsSettingsFormProps) => 
             }),
             id: 'enableRomaji',
             label: t('setting.enableRomaji'),
+        },
+        {
+            component: (
+                <ListConfigBooleanControl
+                    onChange={(value) => updateLyricsSetting({ enablePinyin: value })}
+                    value={lyricsSettings.enablePinyin ?? false}
+                />
+            ),
+            description: t('setting.enablePinyin', {
+                context: 'description',
+            }),
+            id: 'enablePinyin',
+            label: t('setting.enablePinyin'),
+        },
+        {
+            component: (
+                <ListConfigBooleanControl
+                    onChange={(value) => updateLyricsSetting({ enableKorean: value })}
+                    value={lyricsSettings.enableKorean ?? false}
+                />
+            ),
+            description: t('setting.enableKorean', {
+                context: 'description',
+            }),
+            id: 'enableKorean',
+            label: t('setting.enableKorean'),
         },
         {
             component: (
