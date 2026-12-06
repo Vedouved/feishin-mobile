@@ -231,7 +231,11 @@ export const PlayQueue = forwardRef<ItemListHandle, QueueProps>(
         ]);
 
         return (
-            <div className={styles.container} ref={mergedContainerRef}>
+            <div
+                className={styles.container}
+                ref={mergedContainerRef}
+                style={{ height: '100%', minHeight: 0, width: '100%' }}
+            >
                 <LoadingOverlay pos="absolute" visible={isFetching} />
                 <ItemTableList
                     activeRowId={currentSongUniqueId}

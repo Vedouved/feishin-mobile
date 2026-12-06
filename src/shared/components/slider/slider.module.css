@@ -2,6 +2,10 @@
     height: 0.5rem;
 }
 
+.bar {
+    height: 0.5rem;
+}
+
 .thumb {
     background: var(--theme-colors-foreground);
 }
@@ -14,4 +18,10 @@
     color: var(--theme-colors-surface-foreground);
     background: var(--theme-colors-surface);
     box-shadow: 4px 4px 10px 0 rgb(0 0 0 / 20%);
+}
+
+.root {
+    box-sizing: border-box;
+    max-width: 100%;
+    width: 100%;
 }
