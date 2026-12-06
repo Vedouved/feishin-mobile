@@ -2,6 +2,8 @@
 
 # Feishin
 
+📱 **Mobile port fork** — This branch (`mobile`) packages Feishin as an installable Android APK via Capacitor. See the [Mobile](#mobile) section below.
+
   <p align="center">
     <a href="https://github.com/jeffvli/feishin/blob/main/LICENSE">
       <img src="https://img.shields.io/github/license/jeffvli/feishin?style=flat-square&color=brightgreen"
@@ -124,6 +126,30 @@ services:
             # Alternatively, to restrict to only localhost, - 127.0.0.1:9180:8190
 ```
 
+### Mobile (Android APK)
+
+A Capacitor-wrapped Android build is available on the `mobile` branch of this fork. It wraps the web build into an installable APK (`dist/feishin-1.17.0-debug.apk`).
+
+Key mobile changes:
+- Capacitor 7.6.11 with `http` scheme for LAN media playback
+- `CapacitorHttp` native bridge to bypass CORS for lyrics providers (NetEase/Genius)
+- Foreground service for background playback
+- Android hardware back button handled in-app (modals → player → history → exit)
+- Immersive mode (status/navigation bars hidden)
+- Mobile UI: bottom nav, compact mini-player, infinite song list pagination
+- Tap-to-play on song rows (no double-tap needed)
+- 3-dot "More" menu opens as a full-screen panel
+- Lyrics settings tab on mobile with LRCLIB/NetEase/Genius providers + manual search
+- Furigana, romaji, pinyin, and Korean romanization support
+
+Build:
+```bash
+pnpm run build:android
+cd android
+.\gradlew.bat assembleDebug --no-daemon
+# APK output: android/app/build/outputs/apk/debug/app-debug.apk
+```
+
 ### Configuration
 
 1. Upon startup you will be greeted with a prompt to select the path to your MPV binary. If you do not have MPV installed, you can download it [here](https://mpv.io/installation/) or install it using any package manager supported by your OS. After inputting the path, restart the app.
@@ -225,3 +251,7 @@ This project uses [Weblate](https://hosted.weblate.org/projects/feishin/) for tr
 ## License
 
 [GNU General Public License v3.0 ©](https://github.com/jeffvli/feishin/blob/dev/LICENSE)
+
+## Development Disclosure
+
+This mobile port was vibecoded with AI assistance using openweight models, primarily **GLM 5.3** and **Nemotron 3.5**. Large portions of the Android wrapper, mobile UI, lyrics fixes, and tap-to-play/menu behavior were generated and refined through iterative prompting rather than hand-written line-by-line. While the code has been built, installed, and verified on a physical device (Samsung SM-A556E), it may contain rough edges. Contributions and issue reports are welcome.
