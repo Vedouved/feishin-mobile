@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import {
     playAlbumFromItemListControl,
@@ -9,7 +9,12 @@ import {
 import { ItemTableListInnerColumn } from '/@/renderer/components/item-list/item-table-list/item-table-list-column';
 import { useIsActiveRow } from '/@/renderer/components/item-list/item-table-list/item-table-list-context';
 import { usePlayer } from '/@/renderer/features/player/context/player-context';
-import { useCurrentPlaylistContextId, usePlayerSong, usePlayerStatus } from '/@/renderer/store';
+import {
+    useCurrentPlaylistContextId,
+    usePlayerSong,
+    usePlayerStatus,
+    usePlayerStoreBase,
+} from '/@/renderer/store';
 import {
     Album,
     AlbumArtist,
@@ -19,7 +24,7 @@ import {
     QueueSong,
     Song,
 } from '/@/shared/types/domain-types';
-import { Play, PlayerStatus } from '/@/shared/types/types';
+import { Play, PlayerShuffle, PlayerStatus } from '/@/shared/types/types';
 
 export const supportsRowPlayControls = (itemType: LibraryItem) =>
     itemType === LibraryItem.ALBUM ||
@@ -148,6 +153,15 @@ export const useRowPlayControl = (props: ItemTableListInnerColumn) => {
         [album, artist, player, playlist, props.itemType, song],
     );
 
+    const shuffledPosition = useMemo(() => {
+        const state = usePlayerStoreBase.getState();
+        if (state.player.shuffle !== PlayerShuffle.TRACK) {
+            return null;
+        }
+        const shuffledPos = state.queue.shuffled.findIndex((qIdx) => qIdx === props.rowIndex);
+        return shuffledPos !== -1 ? shuffledPos + 1 : null;
+    }, [props.rowIndex]);
+
     return {
         album,
         artist,
@@ -155,6 +169,7 @@ export const useRowPlayControl = (props: ItemTableListInnerColumn) => {
         isActive,
         isPlaying,
         showPlayControls,
+        shuffledPosition,
         song,
     };
 };

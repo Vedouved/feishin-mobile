@@ -1539,15 +1539,25 @@ const initialState: SettingsState = {
             itemsPerPage: 100,
             pagination: ListPaginationType.INFINITE,
             table: {
-                autoFitColumns: false,
-                columns: SONG_TABLE_COLUMNS.map((column) => ({
-                    align: column.align,
-                    autoSize: column.autoSize,
-                    id: column.value,
-                    isEnabled: column.value === TableColumn.ROW_INDEX ? false : column.isEnabled,
-                    pinned: column.pinned,
-                    width: column.width,
-                })),
+                autoFitColumns: true,
+                columns: SONG_TABLE_COLUMNS.map((column) => {
+                    const mobileWidth = column.value === TableColumn.TITLE_COMBINED ? 180 : column.value === TableColumn.GENRE ? 120 : column.width;
+                    return {
+                        align: column.align,
+                        autoSize: column.autoSize,
+                        id: column.value,
+                        // Mobile queue: only show image, title combined, and duration
+                        isEnabled: column.value === TableColumn.ROW_INDEX
+                            ? false
+                            : [
+                                  TableColumn.IMAGE,
+                                  TableColumn.TITLE_COMBINED,
+                                  TableColumn.DURATION,
+                              ].includes(column.value),
+                        pinned: column.pinned,
+                        width: mobileWidth,
+                    };
+                }),
                 enableAlternateRowColors: false,
                 enableHeader: false,
                 enableHorizontalBorders: false,

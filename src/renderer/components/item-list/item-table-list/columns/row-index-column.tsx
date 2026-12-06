@@ -98,7 +98,8 @@ const DefaultRowIndexColumn = (props: ItemTableListInnerColumn) => {
 };
 
 const PlayableRowIndexColumn = (props: ItemTableListInnerColumn) => {
-    const { handlePlay, isActive, isPlaying, showPlayControls } = useRowPlayControl(props);
+    const { handlePlay, isActive, isPlaying, showPlayControls, shuffledPosition } =
+        useRowPlayControl(props);
 
     let adjustedRowIndex =
         props.getAdjustedRowIndex?.(props.rowIndex) ??
@@ -109,12 +110,15 @@ const PlayableRowIndexColumn = (props: ItemTableListInnerColumn) => {
         adjustedRowIndex = props.startRowIndex + adjustedRowIndex;
     }
 
+    // When shuffle is active, show the shuffled position instead of sequential index
+    const displayIndex = shuffledPosition ?? adjustedRowIndex;
+
     const indexContent = isActive ? (
         <Flex className={styles.indexContent}>
             <Icon fill="primary" icon={isPlaying ? 'mediaPlay' : 'mediaPause'} />
         </Flex>
     ) : (
-        adjustedRowIndex
+        displayIndex
     );
 
     return (
