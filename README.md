@@ -2,7 +2,7 @@
 
 # Feishin
 
-📱 **Mobile port fork** — This branch (`mobile`) packages Feishin as an installable Android APK via Capacitor. See the [Mobile](#mobile) section below.
+📱 **Mobile port fork** — This branch (`mobile`) packages Feishin as an installable Android APK via Capacitor.
 
   <p align="center">
     <a href="https://github.com/jeffvli/feishin/blob/main/LICENSE">
